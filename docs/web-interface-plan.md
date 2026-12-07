@@ -26,7 +26,7 @@ Do not expose the runtime database to the browser, mutate the ledger directly or
 ## Minimum useful screens
 
 1. Project overview: exact checkout path, branch/HEAD, dirty state, runtime version, loaded integration state and connectivity freshness.
-2. Run tree: architect -> techlead -> worker using actual parent IDs; current active owner; queued, executing, waiting-for-input, interrupted and completed states separately.
+2. Run tree: architect -> tehnician -> worker using actual parent IDs; current active owner; queued, executing, waiting-for-input, interrupted and completed states separately.
 3. Ticket board: dependencies, worktree, reserved files/resources, lifecycle state, explicit blocker and links to evidence. A blocked or verified ticket may still reserve files.
 4. Review panel: scoped diff, check command/exit, artifact revision, evidence freshness and target integration SHA. Distinguish implemented, independently tested, runtime-verified, integrated and published; no synthetic completion percentage.
 5. Attention inbox: permission requests, provider/forms, checkpoint returns and product questions. Ordinary checkpoint notifications must not masquerade as questions for the user.
@@ -110,7 +110,7 @@ Add persistent cursors, snapshot resynchronisation and uncertain-operation handl
 
 ### Stage 3: Controlled execution
 
-Add one bounded start/continue path, pending forms/permissions and explicit stop targets. Test duplicate clicks/retries, full brief delivery, exact request IDs and post-action read-back. Complete one authorised architect -> techlead -> worker fixture with independent checks and no extra human engineering approval. Keep real provider usage separately authorised and counted.
+Add one bounded start/continue path, pending forms/permissions and explicit stop targets. Test duplicate clicks/retries, full brief delivery, exact request IDs and post-action read-back. Complete one authorised architect -> tehnician -> worker fixture with independent checks and no extra human engineering approval. Keep real provider usage separately authorised and counted.
 
 ### Stage 4: Review and delivery controls
 
@@ -132,3 +132,17 @@ No browser-hosted shell, custom Git implementation, replacement model-provider s
 [4] https://developer.mozilla.org/en-US/docs/Web/API/File_System_API — File System API
 [5] https://opencode.ai/docs/build/client — OpenCode network client
 [6] https://webassembly.org/docs/security — WebAssembly security model
+
+## Narrow user-authorized requirements addition
+
+The web UI must let the user independently assign models to `architect`, `tehnician` and `worker`.
+Treat saving those assignments as a separate authenticated settings mutation, not a generic read-only
+API and not agent start/resume. Preserve every other configuration field, validate the exact target
+and model choices, and read back the saved assignments. Stage 1 remains read-only except for this
+explicitly authorized settings operation; no other mutations or later execution stages are unlocked.
+
+Plan delivery through the established Scoop bucket, `https://github.com/hrkcz001/scoop_bucket`, using
+the effective `environment-hub` guidance. Reload that skill and its concept/Scoop references before
+major edits or handoffs; load packaging guidance when actual packaging is assigned. Keep the utility
+standalone: this does not add a hub dependency, choose new hosting or authorize a migration. Package
+build, release, bucket changes and installation are separate delivery work, not this maintenance task.

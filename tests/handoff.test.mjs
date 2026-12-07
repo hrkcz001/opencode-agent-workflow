@@ -23,7 +23,7 @@ function clause(body, patterns, message) {
 const permission = (action, resource, effect) => ({ action, resource, effect });
 
 test('static contract: each handoff verifies authoritative full text rather than a preview', async () => {
-  for (const name of ['architect', 'techlead', 'worker']) {
+  for (const name of ['architect', 'tehnician', 'worker']) {
     const { body } = await role(name);
     clause(body, [
       /read (?:the )?complete authoritative (?:epic |ticket )?brief/i,
@@ -39,7 +39,7 @@ test('static contract: each handoff verifies authoritative full text rather than
 });
 
 test('static contract: lead closes required source, checker and mirror writes over approved scope before dispatch', async () => {
-  const { body } = await role('techlead');
+  const { body } = await role('tehnician');
   clause(body, [
     /before implementation dispatch/i,
     /trace acceptance (?:commands|checks)[^.]*checkers/i,
@@ -53,7 +53,7 @@ test('static contract: lead closes required source, checker and mirror writes ov
   ], 'checker-required mirrors cannot be discovered as unapproved edits after implementation starts');
   assert.ok(body.indexOf('complete authoritative') < body.indexOf('# Worktrees'), 'validate before worktree dispatch');
   clause((await role('architect')).body, [
-    /require techlead[^.]*source[^.]*checker[^.]*mirror[^.]*approved[^.]*allowlists[^.]*before implementation dispatch/i,
+    /require tehnician[^.]*source[^.]*checker[^.]*mirror[^.]*approved[^.]*allowlists[^.]*before implementation dispatch/i,
   ], 'architect requires allowlist closure rather than implicitly widening scope');
 });
 
@@ -66,7 +66,7 @@ test('static contract: worker validates input first and returns a precise blocke
     /acceptance[^.]*expected results/i,
     /required[^.]*source[^.]*checker[^.]*mirror/i,
     /outside[^.]*FILES TOUCHED/,
-    /stop and return one precise missing input or scope item to techlead/i,
+    /stop and return one precise missing input or scope item to tehnician/i,
     /do not guess/i,
     /(?:do not|never)[^.]*relax[^.]*checker/i,
     /(?:do not|never)[^.]*write outside scope/i,
@@ -100,7 +100,7 @@ test('static contract: architect uses standalone preflight and delegates inacces
     /git rev-parse HEAD/,
     /do not use git -C/i,
     /no compound|do not (?:use|combine)[^.]*compound/i,
-    /(?:inaccessible|denied)[^.]*preflight[^.]*techlead|delegate[^.]*preflight[^.]*techlead/i,
+    /(?:inaccessible|denied)[^.]*preflight[^.]*tehnician|delegate[^.]*preflight[^.]*tehnician/i,
     /(?:exact|specific) denied (?:path|operation)/i,
     /do not repeat (?:the )?denied (?:command|operation)/i,
     /do not[^.]*another tool[^.]*bypass|do not[^.]*bypass[^.]*another tool/i,
@@ -111,7 +111,7 @@ test('static contract: architect uses standalone preflight and delegates inacces
 test('static regression: models, plan approval and cooperative checkpoints stay intact', async () => {
   for (const [name, model] of [
     ['architect', 'openai/gpt-6.1-sol'],
-    ['techlead', 'openai/gpt-6.1-terra'],
+    ['tehnician', 'openai/gpt-6.1-terra'],
     ['worker', 'openrouter/deepseek/deepseek-v4.1-flash-1017'],
   ]) {
     const { header } = await role(name);
@@ -119,10 +119,10 @@ test('static regression: models, plan approval and cooperative checkpoints stay 
     assert.doesNotMatch(header, /^steps:/m, `${name}: no native step ceiling`);
   }
   const architect = (await role('architect')).body;
-  const techlead = (await role('techlead')).body;
+  const tehnician = (await role('tehnician')).body;
   const worker = (await role('worker')).body;
   clause(architect, [/review the ticket plan before[^.]*implementation dispatch/i, /explicitly approve the plan/i], 'architect retains plan approval');
-  clause(techlead, [/wait for architect's explicit plan approval/i, /before creating a worktree, registering/i], 'lead must return before execution');
-  clause(techlead, [/every 70 model steps/i, /no total ticket ceiling/i, /same child/i], 'preserve lead checkpoint protocol');
+  clause(tehnician, [/wait for architect's explicit plan approval/i, /before creating a worktree, registering/i], 'lead must return before execution');
+  clause(tehnician, [/every 70 model steps/i, /no total ticket ceiling/i, /same child/i], 'preserve lead checkpoint protocol');
   clause(worker, [/every 70 model steps/i, /at most three short bullets/i, /no total ticket step ceiling/i, /same session/i], 'preserve worker checkpoint protocol');
 });

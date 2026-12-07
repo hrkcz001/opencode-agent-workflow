@@ -86,7 +86,7 @@ function main() {
   if (!command || command === 'help') {
     print({ usage: 'node workflow.mjs --repo ABSOLUTE_REPO COMMAND', commands: [
       'add SPEC.json', 'status', 'ready', 'claim ID --session ID', 'review ID',
-      'run ID CHECK --by worker|techlead', 'verify ID', 'integrate ID --target REF',
+      'run ID CHECK --by worker|tehnician', 'verify ID', 'integrate ID --target REF',
       'interrupt ID --reason TEXT', 'block ID --reason TEXT', 'resume ID --session ID --reason TEXT',
       'amend ID --files-from JSON_ARRAY_FILE --reason TEXT (blocked/interrupted only; additive scope)', 'reconcile',
     ] }); return;
@@ -177,7 +177,7 @@ function main() {
       if (!['running', 'review'].includes(t.state)) throw Error('Checks require running or review state');
       const checkID = args.shift();
       const check = t.checks.find(c => c.id === checkID); if (!check) throw Error('Unknown check');
-      const by = option('--by'); if (!['worker', 'techlead'].includes(by)) throw Error('Required --by worker|techlead');
+      const by = option('--by'); if (!['worker', 'tehnician'].includes(by)) throw Error('Required --by worker|tehnician');
       const before = snapshot(t.workdir);
       const id = randomUUID(), evidenceDir = join(root, 'evidence', t.id); mkdirSync(evidenceDir, { recursive: true });
       const stdout = join(evidenceDir, `${id}.stdout.log`), stderr = join(evidenceDir, `${id}.stderr.log`);
@@ -197,8 +197,8 @@ function main() {
       const s = snapshot(t.workdir);
       if (spawnSync('git', ['-C', t.workdir, 'merge-base', '--is-ancestor', t.base, s.head], { windowsHide: true }).status !== 0) throw Error('Base is not an ancestor of HEAD');
       for (const c of t.checks) {
-        const ev = t.evidence.slice(t.evidenceStart ?? 0).filter(e => e.by === 'techlead' && e.check === c.id).at(-1);
-        if (!ev || ev.exitCode !== 0 || !ev.stable || !same(ev.after, s)) throw Error(`Missing, failed or stale techlead evidence: ${c.id}`);
+        const ev = t.evidence.slice(t.evidenceStart ?? 0).filter(e => e.by === 'tehnician' && e.check === c.id).at(-1);
+        if (!ev || ev.exitCode !== 0 || !ev.stable || !same(ev.after, s)) throw Error(`Missing, failed or stale tehnician evidence: ${c.id}`);
       }
       t.verified = s; transition(t, ['review'], 'verified');
     } else if (command === 'integrate') {

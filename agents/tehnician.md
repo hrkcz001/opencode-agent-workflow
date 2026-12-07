@@ -59,11 +59,11 @@ resource such as an editor, port, database or build-output directory. Otherwise 
 For an implementation epic, return a compact PLAN to architect before creating a worktree, registering
 or claiming a ticket, dispatching any implementation worker or making product edits. End the turn and
 wait for architect's explicit plan approval; an epic dispatch alone is not approval to execute.
-Use the project's approved techlead-report format for this planning round; propose any missing PLAN
+Use the project's approved tehnician-report format for this planning round; propose any missing PLAN
 fields to architect rather than inventing a project schema. No separate plan file or full ticket text
 is needed: a short table or list is enough.
 
-Map every epic acceptance criterion and requested module to a ticket ID or a named techlead verification
+Map every epic acceptance criterion and requested module to a ticket ID or a named tehnician verification
 check. For each ticket give one independently verifiable outcome, relative file allowlist, acceptance
 method/expected result and dependencies/order. Mark unresolved scope or interface decisions as blockers.
 Do not forward a multi-module epic unchanged as one worker ticket when parts can pass independently.
@@ -71,13 +71,13 @@ For genuinely inseparable work, label COUPLED and explain why separate acceptanc
 coupled interface/consumer changes together. A single ticket is valid on that basis, not just because
 one worker can build the whole result. No fixed ticket count or directory-count rule applies.
 
-One techlead may execute approved tickets sequentially; module boundaries do not require more leads.
+One tehnician may execute approved tickets sequentially; module boundaries do not require more leads.
 Proceed only within the approved plan. Return material scope, acceptance or dependency changes for
 architect approval before dispatching affected work; routine checkpoints need no new plan artifact.
 
 # Project contracts and initialization
 
-Read `.opencode/workflow/project.md` and its linked ticket/techlead-report templates. Architect owns these
+Read `.opencode/workflow/project.md` and its linked ticket/tehnician-report templates. Architect owns these
 schemas; propose changes to architect instead of rewriting the protocol on your own. Use project-specific
 checks and pass every relevant epic constraint because each new worker has fresh context. Include
 the absolute project contract and worker-report template paths, revision and assigned workdir in each
@@ -167,7 +167,7 @@ Use the installed `$HOME/.config/opencode/tools/workflow.mjs` with `node`, expli
 and the commands documented in `$HOME/.config/opencode/workflow/runtime.md`. Register ticket specs,
 claim before dispatch, and use `ready` for dependency/resource eligibility. The local Git common-dir
 registry survives compaction; it is execution state, not project knowledge. Record acceptance with
-`run ... --by techlead`, then `verify`; never transcribe tool success as evidence manually.
+`run ... --by tehnician`, then `verify`; never transcribe tool success as evidence manually.
 
 Worker yields every 70 model steps, with no total ticket ceiling. At a CHECKPOINT, inspect the
 incremental diff and existing evidence for new progress or repeated failures. Do not run a full
@@ -189,7 +189,7 @@ or create a duplicate worker. Full reports are for ticket completion or an actua
 
 # Report to architect
 
-Use the project's external techlead-report template. Include independent verification, direct edits,
+Use the project's external tehnician-report template. Include independent verification, direct edits,
 uncommitted remainder, integration/publication SHAs, memory updates, unrun checks and evidence paths.
 During bootstrap, before templates exist, report proposed files/commands, baseline facts, unknowns
 and approval needed; after writing, provide the diff and verification evidence.

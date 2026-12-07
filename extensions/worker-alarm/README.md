@@ -3,15 +3,15 @@
 Dependency-free OpenCode V2 Promise plugin, retaining the `local.worker-alarm` ID for compatibility.
 
 Every 70 worker primary request preparations, tools are removed for that round so the worker yields
-to techlead. Do not set native `steps` on worker: OpenCode injects a mandatory full summary at that
+to tehnician. Do not set native `steps` on worker: OpenCode injects a mandatory full summary at that
 boundary, conflicting with concise review. The plugin is the sole round boundary. There is NO total
-ticket step ceiling. Techlead can continue the same child through any number of reviewed rounds.
+ticket step ceiling. Tehnician can continue the same child through any number of reviewed rounds.
 A request-local control message after tool results clarifies that unavailable tools must not be
 printed as XML/DSML; it is not persisted as user input.
 
 A checkpoint is CHECKPOINT plus at most three short bullets: progress, repeated failure, next action.
 Reuse existing evidence links. No full report, new file, special commit or extra acceptance run just
-for a checkpoint. Techlead inspects the incremental diff and evidence; continue if productive, redirect
+for a checkpoint. Tehnician inspects the incremental diff and evidence; continue if productive, redirect
 if the same approach repeats the same failure without a new hypothesis. Full reports are only for
 completion or an actual blocker. No warning messages are injected before the boundary.
 
@@ -29,9 +29,9 @@ the session paused until a later prompt successfully removes both keys. Durable 
 best effort only when storage itself rejects writes; an unavailable store cannot guarantee recovery
 across a process restart. Restore storage and successfully reset the round before resuming.
 
-The plugin does not launch techlead itself: the normal child-idle notification and parent prompt
+The plugin does not launch tehnician itself: the normal child-idle notification and parent prompt
 protocol drive review/continuation. It does not kill processes or cancel background tasks. The plugin
-is not an OS sandbox or a guarantee of model obedience. Architect/techlead have no step cap here.
+is not an OS sandbox or a guarantee of model obedience. Architect/tehnician have no step cap here.
 
 ## Optional checkpoint judge
 
@@ -41,12 +41,12 @@ output is routing advice plus a mandatory-return table in code.
 
 Modes, selected by `options.judge.mode`, then `WORKER_JUDGE_MODE`, defaulting to `off`:
 
-- `off`: current behaviour. Every 70-step boundary returns to techlead. No judge call, no evidence.
+- `off`: current behaviour. Every 70-step boundary returns to tehnician. No judge call, no evidence.
 - `shadow`: the judge runs and writes its recommendation and inputs to the runtime registry, but the
   decision is NOT applied; the request is still stripped exactly as in `off`. Start here.
 - `enforce`: a boundary continues without returning only on a confident `continue` verdict. Every other
   outcome, including any judge error, contradiction, low confidence and missing evidence, still returns
-  to techlead. Enforce is opt-in; set it only after reading shadow records.
+  to tehnician. Enforce is opt-in; set it only after reading shadow records.
 
 With the built-in collector, shadow records will mostly read `missing_evidence`: ordinary narration
 cannot establish lifecycle status, so the recommendation is return even when Git changes and check
@@ -74,7 +74,7 @@ Judged:
 Not judged, and therefore never treated as evidence of progress: the worker's own claims of success,
 whether a command was reasonable, semantic quality of the diff, wall time, cost, token usage, whether
 the ticket is actually done, or whether an out-of-scope file was justified. Unavailable collection
-(no unique claimed registry ticket or unreadable worktree) returns to techlead. Missing lifecycle
+(no unique claimed registry ticket or unreadable worktree) returns to tehnician. Missing lifecycle
 information stays unknown even when Git changes and successful checks prove activity. The current
 collector has no trusted structured current signal covering all three lifecycle flags, so it does
 not set `statusKnown` and cannot automatically continue in enforce mode. No runtime status API is
@@ -98,7 +98,7 @@ Transport uses one typed POST to `<baseURL>/v1/systemone`. `baseURL` defaults to
 configurable; the model defaults to `jev-latest`; the key is read at request time from the environment
 variable named by `apiKeyVar` (default `TYPESAFE_API_KEY`), never from this repository or a config
 file, and it is never logged or written to evidence. A live error is returned as an explicit error and
-the boundary returns to techlead; there is no silent fallback to the mock engine.
+the boundary returns to tehnician; there is no silent fallback to the mock engine.
 
 The default `mock` engine is deterministic and offline: it derives answers from the projected summary
 with the same request shape as the live transport, which makes tests and local dry runs key-free.
@@ -113,7 +113,7 @@ Enable shadow mode for a configuration root by either adding `options.judge.mode
 plugin is instantiated, or exporting `WORKER_JUDGE_MODE=shadow` for the OpenCode server process; set
 `WORKER_JUDGE_ENGINE=live` and `TYPESAFE_API_KEY` only when you intend real requests. Then inspect the
 newest files under `workflow-runtime/checkpoints/` and compare the recorded recommendation with what
-techlead would have done. Switch to `enforce` only for rounds where those records agreed.
+tehnician would have done. Switch to `enforce` only for rounds where those records agreed.
 
 Command-line dry run from the repository root:
 

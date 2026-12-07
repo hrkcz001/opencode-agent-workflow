@@ -74,7 +74,7 @@ test('WF-02: check IDs must be explicit strings and valid checks stay addressabl
   }
   ok(f.add('Candidate', { checks: [{ id: 'test_2.-', command }] }));
   ok(f.run('claim', 'Candidate', '--session', 'child'));
-  const ev = ok(f.run('run', 'Candidate', 'test_2.-', '--by', 'techlead'));
+  const ev = ok(f.run('run', 'Candidate', 'test_2.-', '--by', 'tehnician'));
   assert.equal(readFileSync(ev.stdout, 'utf8'), 'addressable check');
 });
 
@@ -86,7 +86,7 @@ test('state persists, claims are unique, evidence gates verification and integra
   writeFileSync(join(f.dir, 'source.txt'), 'implemented\n');
   ok(f.run('review', 'T1'));
   bad(f.run('verify', 'T1'), /evidence/i);
-  const ev = ok(f.run('run', 'T1', 'test', '--by', 'techlead'));
+  const ev = ok(f.run('run', 'T1', 'test', '--by', 'tehnician'));
   assert.equal(ev.exitCode, 0); assert.equal(readFileSync(ev.stdout, 'utf8'), 'real evidence');
   ok(f.run('verify', 'T1'));
   f.git('add', 'source.txt'); f.git('commit', '-qm', 'implementation');
@@ -94,11 +94,11 @@ test('state persists, claims are unique, evidence gates verification and integra
   assert.equal(ok(f.run('status')).tickets.T1.state, 'integrated');
 });
 
-test('worker evidence and stale evidence cannot satisfy techlead verification', t => {
+test('worker evidence and stale evidence cannot satisfy tehnician verification', t => {
   const f = fixture(t); ok(f.add('T1')); ok(f.run('claim', 'T1', '--session', 'child'));
   ok(f.run('run', 'T1', 'test', '--by', 'worker')); ok(f.run('review', 'T1'));
   bad(f.run('verify', 'T1'), /evidence/i);
-  ok(f.run('run', 'T1', 'test', '--by', 'techlead'));
+  ok(f.run('run', 'T1', 'test', '--by', 'tehnician'));
   writeFileSync(join(f.dir, 'source.txt'), 'changed after test\n');
   bad(f.run('verify', 'T1'), /evidence|stale/i);
 });
@@ -106,7 +106,7 @@ test('worker evidence and stale evidence cannot satisfy techlead verification', 
 test('failed commands, untracked files and scope violations are recorded accurately', t => {
   const f = fixture(t); ok(f.add('T1', { checks: [{ id: 'fail', command: [process.execPath, '-e', 'console.error("failure");process.exit(7)'] }] }));
   ok(f.run('claim', 'T1', '--session', 'child')); ok(f.run('review', 'T1'));
-  const r = f.run('run', 'T1', 'fail', '--by', 'techlead');
+  const r = f.run('run', 'T1', 'fail', '--by', 'tehnician');
   assert.equal(r.code, 7); assert.match(r.text, /"exitCode": 7/);
   writeFileSync(join(f.dir, 'extra.txt'), 'outside scope');
   bad(f.run('verify', 'T1'), /scope/i);
@@ -152,19 +152,19 @@ test('state lock rejects concurrent writers and malformed state is not silently 
 test('committed scope changes and mode changes invalidate gates', t => {
   const f = fixture(t); ok(f.add('T1')); ok(f.run('claim', 'T1', '--session', 'child'));
   writeFileSync(join(f.dir, 'outside.txt'), 'outside'); f.git('add', 'outside.txt'); f.git('commit', '-qm', 'outside');
-  ok(f.run('review', 'T1')); ok(f.run('run', 'T1', 'test', '--by', 'techlead'));
+  ok(f.run('review', 'T1')); ok(f.run('run', 'T1', 'test', '--by', 'tehnician'));
   bad(f.run('verify', 'T1'), /scope/i);
 });
 test('index mode changes after verification invalidate the integration gate', t => {
   const f = fixture(t); ok(f.add('T1')); ok(f.run('claim', 'T1', '--session', 'child'));
-  ok(f.run('review', 'T1')); ok(f.run('run', 'T1', 'test', '--by', 'techlead')); ok(f.run('verify', 'T1'));
+  ok(f.run('review', 'T1')); ok(f.run('run', 'T1', 'test', '--by', 'tehnician')); ok(f.run('verify', 'T1'));
   f.git('config', 'core.filemode', 'false'); f.git('update-index', '--chmod=+x', 'source.txt'); f.git('commit', '-qm', 'mode');
   bad(f.run('integrate', 'T1', '--target', 'HEAD'), /content/i);
 });
 
 test('a target beyond the verified ticket commit requires separate integration evidence', t => {
   const f = fixture(t); ok(f.add('T1')); ok(f.run('claim', 'T1', '--session', 'child'));
-  ok(f.run('review', 'T1')); ok(f.run('run', 'T1', 'test', '--by', 'techlead')); ok(f.run('verify', 'T1'));
+  ok(f.run('review', 'T1')); ok(f.run('run', 'T1', 'test', '--by', 'tehnician')); ok(f.run('verify', 'T1'));
   const ticketHead=f.git('rev-parse','HEAD');
   writeFileSync(join(f.dir,'source.txt'),'combined change');f.git('add','source.txt');f.git('commit','-qm','combined');
   const target=f.git('rev-parse','HEAD'); f.git('checkout','--detach',ticketHead);
@@ -177,9 +177,9 @@ test('runner timeout and tree-mutating checks cannot produce a verification pass
     { id: 'mutate', command: [process.execPath, '-e', 'require("fs").writeFileSync("source.txt","changed")'] },
   ] }));
   ok(f.run('claim', 'T1', '--session', 'child')); ok(f.run('review', 'T1'));
-  const timeout = f.run('run', 'T1', 'timeout', '--by', 'techlead');
+  const timeout = f.run('run', 'T1', 'timeout', '--by', 'tehnician');
   assert.notEqual(timeout.code, 0); assert.match(timeout.text, /ETIMEDOUT/);
-  const mutated = ok(f.run('run', 'T1', 'mutate', '--by', 'techlead')); assert.equal(mutated.stable, false);
+  const mutated = ok(f.run('run', 'T1', 'mutate', '--by', 'tehnician')); assert.equal(mutated.stable, false);
   bad(f.run('verify', 'T1'), /evidence/i);
 });
 
@@ -192,13 +192,13 @@ for (const [label, sourceFiles] of [
     ok(f.add('T1', { checks: [{ id: 'mutate', command: [process.execPath, '-e',
       'require("node:fs").writeFileSync(" source.txt", "after\\n")'] }] }));
     ok(f.run('claim', 'T1', '--session', 'child')); ok(f.run('review', 'T1'));
-    const ev = ok(f.run('run', 'T1', 'mutate', '--by', 'techlead'));
+    const ev = ok(f.run('run', 'T1', 'mutate', '--by', 'tehnician'));
     assert.equal(readFileSync(join(f.dir, ' source.txt'), 'utf8'), 'after\n');
     assert.equal(ev.stable, false);
     assert.notEqual(ev.before.content, ev.after.content);
     bad(f.run('verify', 'T1'), /evidence/i);
     assert.equal(ok(f.run('status')).tickets.T1.state, 'review');
-    assert.equal(ok(f.run('run', 'T1', 'mutate', '--by', 'techlead')).stable, true);
+    assert.equal(ok(f.run('run', 'T1', 'mutate', '--by', 'tehnician')).stable, true);
     ok(f.run('verify', 'T1'));
     assert.equal(ok(f.run('status')).tickets.T1.state, 'verified');
   });
@@ -208,7 +208,7 @@ test('WF-01: a leading-space change cannot borrow the unspaced alias allowlist',
   const f = fixture(t, { ' source.txt': 'before\n', 'source.txt': 'alias unchanged\n' });
   ok(f.add('T1', { files: ['source.txt'] })); ok(f.run('claim', 'T1', '--session', 'child'));
   writeFileSync(join(f.dir, ' source.txt'), 'outside scope\n');
-  ok(f.run('review', 'T1')); ok(f.run('run', 'T1', 'test', '--by', 'techlead'));
+  ok(f.run('review', 'T1')); ok(f.run('run', 'T1', 'test', '--by', 'tehnician'));
   bad(f.run('verify', 'T1'), /Out-of-scope files:  source\.txt/);
   assert.equal(ok(f.run('status')).tickets.T1.state, 'review');
 });
@@ -223,7 +223,7 @@ test('WF-03: amendments refuse every nonpaused state without rewriting state byt
   };
   refuse('ready'); ok(f.run('claim', 'T1', '--session', 'child')); refuse('running');
   ok(f.run('review', 'T1')); refuse('review');
-  ok(f.run('run', 'T1', 'test', '--by', 'techlead')); ok(f.run('verify', 'T1')); refuse('verified');
+  ok(f.run('run', 'T1', 'test', '--by', 'tehnician')); ok(f.run('verify', 'T1')); refuse('verified');
   ok(f.run('integrate', 'T1', '--target', 'HEAD')); refuse('integrated');
 });
 
@@ -276,7 +276,7 @@ test('WF-03: amendments recheck active reservations before saving scope', t => {
     assert.deepEqual(f.stateBytes(), before);
   };
   refuse('running'); ok(f.run('review', 'T2')); refuse('review');
-  ok(f.run('run', 'T2', 'test', '--by', 'techlead')); ok(f.run('verify', 'T2')); refuse('verified');
+  ok(f.run('run', 'T2', 'test', '--by', 'tehnician')); ok(f.run('verify', 'T2')); refuse('verified');
   ok(f.run('interrupt', 'T2', '--reason', 'Paused owner')); refuse('interrupted');
   ok(f.run('resume', 'T2', '--session', 'two', '--reason', 'Reviewed owner'));
   ok(f.run('block', 'T2', '--reason', 'Paused owner')); refuse('blocked');
@@ -300,12 +300,12 @@ for (const kind of ['tracked', 'committed', 'untracked']) {
   });
 }
 
-test('WF-03: scope-only amendments require refreshed techlead evidence for every check', t => {
+test('WF-03: scope-only amendments require refreshed tehnician evidence for every check', t => {
   const f = fixture(t);
   const command = [process.execPath, '-e', 'process.exit(0)'];
   ok(f.add('T1', { checks: [{ id: 'one', command }, { id: 'two', command }] }));
   ok(f.run('claim', 'T1', '--session', 'child')); ok(f.run('review', 'T1'));
-  for (const id of ['one', 'two']) ok(f.run('run', 'T1', id, '--by', 'techlead'));
+  for (const id of ['one', 'two']) ok(f.run('run', 'T1', id, '--by', 'tehnician'));
   ok(f.run('verify', 'T1'));
   for (const file of ['planned.txt', 'future.txt']) {
     ok(f.run('block', 'T1', '--reason', 'Approved scope-only addition'));
@@ -320,8 +320,8 @@ test('WF-03: scope-only amendments require refreshed techlead evidence for every
     bad(f.run('verify', 'T1'), /evidence/i);
     assert.deepEqual(f.stateBytes(), stateBeforeRefusal);
     ok(f.run('run', 'T1', 'one', '--by', 'worker')); bad(f.run('verify', 'T1'), /evidence/i);
-    ok(f.run('run', 'T1', 'one', '--by', 'techlead')); bad(f.run('verify', 'T1'), /evidence: two/i);
-    ok(f.run('run', 'T1', 'two', '--by', 'techlead')); ok(f.run('verify', 'T1'));
+    ok(f.run('run', 'T1', 'one', '--by', 'tehnician')); bad(f.run('verify', 'T1'), /evidence: two/i);
+    ok(f.run('run', 'T1', 'two', '--by', 'tehnician')); ok(f.run('verify', 'T1'));
     assert.equal(ok(f.run('status')).tickets.T1.state, 'verified');
   }
 });
@@ -338,7 +338,7 @@ test('WF-03: help exposes additive amend while release remains unsupported', t =
 for (const pause of ['block', 'interrupt']) {
   test(`WF-03: ${pause} allows an additive amendment with durable history and snapshot`, t => {
     const f = fixture(t); ok(f.add('T1')); ok(f.run('claim', 'T1', '--session', 'child'));
-    ok(f.run('review', 'T1')); ok(f.run('run', 'T1', 'test', '--by', 'techlead'));
+    ok(f.run('review', 'T1')); ok(f.run('run', 'T1', 'test', '--by', 'tehnician'));
     ok(f.run('verify', 'T1')); ok(f.run(pause, 'T1', '--reason', 'Approved scope repair'));
     const before = ok(f.run('status')).tickets.T1;
     writeFileSync(join(f.dir, 'extra.txt'), 'approved addition\n');
@@ -360,7 +360,24 @@ for (const pause of ['block', 'interrupt']) {
     bad(f.run('verify', 'T1'), /review state/i);
     ok(f.run('resume', 'T1', '--session', 'child', '--reason', 'Reviewed amendment and diff'));
     ok(f.run('review', 'T1')); bad(f.run('verify', 'T1'), /evidence/i);
-    ok(f.run('run', 'T1', 'test', '--by', 'techlead')); ok(f.run('verify', 'T1'));
+    ok(f.run('run', 'T1', 'test', '--by', 'tehnician')); ok(f.run('verify', 'T1'));
     assert.equal(ok(f.run('status')).tickets.T1.state, 'verified');
   });
 }
+
+test('run accepts exactly the documented worker and tehnician actors without mutating state on rejection', t => {
+  const f = fixture(t); ok(f.add('T1')); ok(f.run('claim', 'T1', '--session', 'child'));
+  assert.ok(ok(f.run('help')).commands.includes('run ID CHECK --by worker|tehnician'));
+  const before = f.stateBytes();
+  for (const actor of [undefined, '', 'unknown-actor', 'Tehnician', ' tehnician', 'worker ']) {
+    const args = actor === undefined ? [] : ['--by', actor];
+    bad(f.run('run', 'T1', 'test', ...args), /Missing --by|Required --by worker\|tehnician/);
+    assert.deepEqual(f.stateBytes(), before);
+  }
+  for (const actor of ['worker', 'tehnician']) {
+    const ev = ok(f.run('run', 'T1', 'test', '--by', actor));
+    assert.equal(ev.by, actor, 'evidence retains the supplied actor');
+    assert.equal(ok(f.run('status')).tickets.T1.evidence.at(-1).by, actor);
+  }
+  ok(f.run('review', 'T1')); ok(f.run('verify', 'T1'));
+});

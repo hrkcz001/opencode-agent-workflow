@@ -22,7 +22,7 @@ pending. Logs may contain application secrets: they are private, not automatical
 
 ## Ticket specification
 
-After Architect approves the compact ticket plan, techlead creates the assigned worktree and writes
+After Architect approves the compact ticket plan, tehnician creates the assigned worktree and writes
 an approved JSON spec outside the product worktree, then calls `add SPEC.json`. Registration validates
 execution metadata, not semantic decomposition or plan approval. Required fields:
 
@@ -58,7 +58,7 @@ Use project-approved prepare-worktree/smoke scripts where needed, not arbitrary 
   this repository's tickets; resources are explicit project-wide exclusive names.
 - `claim ID --session CHILD`: reserve worktree/files/resources before dispatch.
 - `review ID`: completed worker round enters final review, not automatic success.
-- `run ID CHECK --by techlead`: independently execute an approved check and retain stdout/stderr,
+- `run ID CHECK --by tehnician`: independently execute an approved check and retain stdout/stderr,
   exit, argv, cwd and before/after fingerprints. `--by worker` is available but cannot satisfy review.
   Failed checks preserve evidence and return a nonzero exit. Check output is streamed to disk.
 - `verify ID`: reject scope violations and missing/failed/stale evidence, then mark verified.
@@ -79,20 +79,20 @@ Use project-approved prepare-worktree/smoke scripts where needed, not arbitrary 
 
 For an approved scope extension, pause the existing owner, write the additional paths as a JSON array
 outside the product worktree, then call `amend`. Inspect the result, resume the same owner, enter review
-and rerun every registered check as techlead before verification. Amendment clears stale verification;
+and rerun every registered check as tehnician before verification. Amendment clears stale verification;
 old evidence is retained for diagnosis but cannot satisfy the amended scope, even when no bytes or
 HEAD changed. Amendments do not remove paths, release reservations or change pause/resume transitions.
 
-Every 70 worker model steps, pause for a lightweight techlead review. Keep the ticket running; this
+Every 70 worker model steps, pause for a lightweight tehnician review. Keep the ticket running; this
 is not a lifecycle transition and needs no ledger entry, new document, commit, full report or extra
-acceptance run. Worker gives at most three bullets, techlead inspects incremental progress and sends
+acceptance run. Worker gives at most three bullets, tehnician inspects incremental progress and sends
 one short continue/redirect message to the same child. Repeat as needed without a total step ceiling.
 The checkpoint plugin is the sole round boundary. Leave native worker `steps` unset: its mandatory
 full-summary instruction conflicts with the lightweight checkpoint protocol. The optional checkpoint
 judge in `tools/checkpoint-judge.mjs` defaults to `off`; in `shadow` it records a recommendation under
 `workflow-runtime/checkpoints/` without changing the request, and only `enforce` may continue without a
 review, and then only on a confident verdict backed by observed files and check exits. Every error,
-contradiction, low-confidence answer or missing evidence still returns to techlead.
+contradiction, low-confidence answer or missing evidence still returns to tehnician.
 
 ## Evidence validity and recovery
 
@@ -129,3 +129,16 @@ The implementation is original; these designs informed the small subset selected
 - Explicit claims/resources and reconciliation: https://github.com/openai/symphony/blob/main/SPEC.md
 - Evidence before task closure: https://github.com/code-yeongyu/oh-my-opencode/blob/dev/docs/guide/orchestration.md
 - Project startup scripts and progress recovery: https://www.anthropic.com/research/effective-harnesses-for-long-running-agents
+
+## Current actor and evidence contract
+
+`run ID CHECK --by worker|tehnician` accepts exactly those case-sensitive actor values and stores
+the supplied value unchanged. There are no actor aliases. Worker checks are useful evidence but
+cannot satisfy independent verification. Existing records under other identities are retained,
+not relabelled or trusted. Status and failed verification do not rewrite stored evidence.
+
+For each registered check, verification uses the latest `tehnician` entry at or after `evidenceStart`
+(default zero). A later failed, tree-mutating or stale entry cannot borrow an earlier passing entry.
+Every additive amendment moves `evidenceStart` to the current evidence length, even when the tree
+is unchanged; rerun every check after every amendment. Scope, base ancestry, review state and exact
+snapshot checks still apply. No ledger/session migration or reservation recovery is provided.

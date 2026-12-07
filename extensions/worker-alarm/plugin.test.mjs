@@ -36,7 +36,7 @@ test('request 70 and later expose no tools, while other roles and sessions remai
       assert.match(request.system.at(-1).text, /CHECKPOINT/);
     }
   }
-  for (const request of [event('architect-1', 'architect'), event('techlead-1', 'techlead'), event('worker-2')]) {
+  for (const request of [event('architect-1', 'architect'), event('tehnician-1', 'tehnician'), event('worker-2')]) {
     await hooks.get('context')(request);
     assert.equal(request.system.length, 0);
     assert.equal(Object.keys(request.tools).length, 2);

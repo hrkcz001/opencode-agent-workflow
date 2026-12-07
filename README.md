@@ -2,7 +2,7 @@
 
 A reusable OpenCode V2 workflow with three roles, project-owned contracts, isolated ticket worktrees, independent verification and a worker checkpoint boundary.
 
-    Human -> architect -> techlead -> worker
+    Human -> architect -> tehnician -> worker
                           review <- uncommitted changes
              verdict  <- evidence and delivery
 
@@ -10,7 +10,7 @@ Author: Hermes Agent by Nous Research. Copyright: Andrej Morozov. [MIT license](
 
 ## What is included
 
-- [Role prompts](agents): architect owns scope and architecture, techlead owns execution and delivery, worker implements one ticket.
+- [Role prompts](agents): architect owns scope and architecture, tehnician owns execution and delivery, worker implements one ticket.
 - [Bootstrap seed](workflow/bootstrap.md): consent-first initialization of project-specific contracts and five external templates.
 - [Worker alarm](extensions/worker-alarm/README.md): dependency-free V2 plugin; lightweight progress review every 70 model steps, without a total task ceiling, plus an optional off/shadow/enforce checkpoint judge over observed evidence.
 - [Configuration example](opencode.example.json) and optional [CLI preferences](cli.example.json).
@@ -25,7 +25,12 @@ Author: Hermes Agent by Nous Research. Copyright: Andrej Morozov. [MIT license](
 3. Inspect the loaded roles and plugin without invoking a model.
 4. In a project, ask architect for the outcome you want. If the project contract is absent, it must offer initialization and wait for your agreement.
 
-The supplied models are a reference preset, not a promise of universal access: Sol for architect, Terra for techlead and compaction, DeepSeek for worker, Luna for title and summary. Configure every model before use. The default human-facing prompt language is Russian; source, project documents and child reports are English. Change that sentence in architect.md if desired.
+The supplied models are a reference preset, not a promise of universal access: Sol for architect, Terra for tehnician and compaction, DeepSeek for worker, Luna for title and summary. Configure every model before use. The default human-facing prompt language is Russian; source, project documents and child reports are English. Change that sentence in architect.md if desired.
+
+## Breaking role contract
+
+The execution role is now `tehnician` only. This is a breaking change, not an alias rollout.
+See the [cutover requirements](docs/setup.md#breaking-role-contract) before using an existing installation or project contract.
 
 ## Documentation
 

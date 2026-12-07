@@ -143,7 +143,7 @@ test('unknown counts pause early without claiming the boundary was reached, incl
     assert.match(request.system[0].text, /count unavailable/);
     assert.doesNotMatch(request.system[0].text, /70\/70/);
     assert.equal(reads, 1, 'no judge read before an actual known boundary');
-    const other = event('lead', 'techlead'); other.agent = 'techlead';
+    const other = event('lead', 'tehnician'); other.agent = 'tehnician';
     await hooks.get('context')(other);
     assert.deepEqual(Object.keys(other.tools), ['shell']);
   }

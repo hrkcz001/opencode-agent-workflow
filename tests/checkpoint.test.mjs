@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import plugin from '../extensions/worker-alarm/index.mjs';
 
-test('each 70-step round yields to techlead and only a new reviewed prompt starts another round', async () => {
+test('each 70-step round yields to tehnician and only a new reviewed prompt starts another round', async () => {
   const hooks = new Map();
   // Existing protocol remains exact in off mode; enforce behaviour has separate callback tests.
   await plugin.setup({session:{hook:async(k,v)=>hooks.set(k,v)},options:{judge:{mode:'off'}}});
@@ -17,6 +17,8 @@ test('each 70-step round yields to techlead and only a new reviewed prompt start
       assert.equal(event.messages.length, step>=70 ? 2 : 1);
       if(step>=70) {
         assert.match(event.system[0].text,/CHECKPOINT.*70|70.*CHECKPOINT/);
+        assert.match(event.system[0].text, /Yield to tehnician for progress review/);
+        assert.match(event.system[0].text, /tehnician may continue this session/);
         assert.equal(event.messages.at(-1).role, 'user');
         assert.match(event.messages.at(-1).content[0].text, /CHECKPOINT/);
       }
