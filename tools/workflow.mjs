@@ -16,7 +16,8 @@ function requireValue(value, name) { if (!value) throw Error(`Required ${name}`)
 function git(dir, ...argv) {
   const r = spawnSync('git', ['-C', dir, ...argv], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, windowsHide: true });
   if (r.status !== 0) throw Error(r.stderr || r.error?.message || 'Git failed');
-  return r.stdout.trim();
+  // NUL-delimited records contain exact filenames, including leading whitespace.
+  return argv.includes('-z') ? r.stdout : r.stdout.trim();
 }
 function canonical(dir) { return realpathSync(dir); }
 function snapshot(dir) {
@@ -57,7 +58,7 @@ function reasons(t, tickets) {
   return result;
 }
 function validateSpec(t, state, common) {
-  if (['__proto__', 'constructor', 'prototype'].includes(t.id) || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/.test(t.id) || Object.hasOwn(state.tickets, t.id)) throw Error('Invalid or duplicate ticket ID');
+  if (typeof t.id !== 'string' || ['__proto__', 'constructor', 'prototype'].includes(t.id) || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/.test(t.id) || Object.hasOwn(state.tickets, t.id)) throw Error('Invalid or duplicate ticket ID');
   for (const k of ['files', 'dependsOn', 'resources', 'checks']) if (!Array.isArray(t[k])) throw Error(`Expected ${k} array`);
   if (!t.files.length || t.files.some(f => typeof f !== 'string' || !f || isAbsolute(f) || f.includes('\\') || f.split('/').some(s => ['', '..', '.', '.git'].includes(s)))) throw Error('Invalid file path allowlist');
   for (const id of t.dependsOn) if (!Object.hasOwn(state.tickets, id)) throw Error(`Unknown dependency ${id}; register prerequisites first`);
@@ -70,7 +71,7 @@ function validateSpec(t, state, common) {
   if (!t.checks.length) throw Error('At least one check is required');
   const ids = new Set();
   for (const c of t.checks) {
-    if (!/^[A-Za-z0-9_.-]+$/.test(c.id) || ids.has(c.id) || !Array.isArray(c.command) || !c.command.length || c.command.some(s => typeof s !== 'string' || !s)) throw Error('Invalid check');
+    if (typeof c.id !== 'string' || !/^[A-Za-z0-9_.-]+$/.test(c.id) || ids.has(c.id) || !Array.isArray(c.command) || !c.command.length || c.command.some(s => typeof s !== 'string' || !s)) throw Error('Invalid check');
     ids.add(c.id);
     c.timeoutMs ??= 600000;
     if (!Number.isSafeInteger(c.timeoutMs) || c.timeoutMs < 1 || c.timeoutMs > 3600000) throw Error('Invalid timeoutMs');
@@ -86,7 +87,8 @@ function main() {
     print({ usage: 'node workflow.mjs --repo ABSOLUTE_REPO COMMAND', commands: [
       'add SPEC.json', 'status', 'ready', 'claim ID --session ID', 'review ID',
       'run ID CHECK --by worker|techlead', 'verify ID', 'integrate ID --target REF',
-      'interrupt ID --reason TEXT', 'block ID --reason TEXT', 'resume ID --session ID --reason TEXT', 'reconcile',
+      'interrupt ID --reason TEXT', 'block ID --reason TEXT', 'resume ID --session ID --reason TEXT',
+      'amend ID --files-from JSON_ARRAY_FILE --reason TEXT (blocked/interrupted only; additive scope)', 'reconcile',
     ] }); return;
   }
   mkdirSync(root, { recursive: true });
@@ -145,6 +147,26 @@ function main() {
       t.reason = requireValue(option('--reason'), '--reason');
       transition(t, ['running', 'review', 'verified'], command === 'block' ? 'blocked' : 'interrupted');
       t.recovery = snapshot(t.workdir);
+    } else if (command === 'amend') {
+      if (!['blocked', 'interrupted'].includes(t.state)) throw Error('Amendment requires a paused ticket');
+      const reason = requireValue(option('--reason'), '--reason');
+      const added = JSON.parse(readFileSync(requireValue(option('--files-from'), '--files-from'), 'utf8'));
+      if (!Array.isArray(added) || !added.length || added.some(f => typeof f !== 'string' || !f || isAbsolute(f) || f.includes('\\') || /^[A-Za-z]:/.test(f) || f.split('/').some(s => ['', '..', '.', '.git'].includes(s)))) throw Error('Invalid amendment file paths');
+      const files = [...new Set([...t.files, ...added])];
+      if (files.length === new Set(t.files).size) throw Error('Amendment adds no new files');
+      const proposed = { ...t, files };
+      const conflicts = reasons(proposed, state.tickets);
+      if (conflicts.length) throw Error(`Amendment conflicts: ${conflicts.join('; ')}`);
+      const current = snapshot(t.workdir);
+      const outside = changed(t.workdir, t.base).filter(f => !files.includes(f));
+      if (outside.length) throw Error(`Existing changes outside amended scope: ${outside.join(', ')}`);
+      t.history.push({ action: 'amend', at: new Date().toISOString(), reason,
+        previousFiles: t.files, addedFiles: files.filter(f => !t.files.includes(f)), snapshot: current });
+      t.files = files;
+      t.reason = reason;
+      delete t.verified;
+      // Retain old evidence for diagnosis, but require new checks for the amended scope.
+      t.evidenceStart = t.evidence.length;
     } else if (command === 'resume') {
       t.reason = requireValue(option('--reason'), '--reason');
       t.session = requireValue(option('--session'), '--session');
@@ -175,7 +197,7 @@ function main() {
       const s = snapshot(t.workdir);
       if (spawnSync('git', ['-C', t.workdir, 'merge-base', '--is-ancestor', t.base, s.head], { windowsHide: true }).status !== 0) throw Error('Base is not an ancestor of HEAD');
       for (const c of t.checks) {
-        const ev = t.evidence.filter(e => e.by === 'techlead' && e.check === c.id).at(-1);
+        const ev = t.evidence.slice(t.evidenceStart ?? 0).filter(e => e.by === 'techlead' && e.check === c.id).at(-1);
         if (!ev || ev.exitCode !== 0 || !ev.stable || !same(ev.after, s)) throw Error(`Missing, failed or stale techlead evidence: ${c.id}`);
       }
       t.verified = s; transition(t, ['review'], 'verified');

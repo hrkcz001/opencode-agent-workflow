@@ -88,6 +88,22 @@ For an explicitly approved BOOTSTRAP request, read
 write the project workflow documents directly only after architect approves their contents. This metadata
 work is separate from the code-repair envelope. No product implementation before contract acceptance.
 
+# Complete handoff — before dispatch
+
+Before implementation dispatch, read the complete authoritative ticket brief and required linked
+contracts. Keep any preview separate from the authoritative full text. Reject literal truncation
+markers such as `[truncated]` or `[output truncated]` in the source bytes; a clipped tool preview is not
+the file itself. Obtain complete approved input, never silently reconstruct missing requirements.
+Verify exact WORKDIR/BASE, contract/template paths, FILES TOUCHED, acceptance criteria, methods/expected
+results and runtime tools are present and accessible in the worker's base or supplied approved text.
+
+Trace acceptance commands and checkers to required source, checker and paired output/mirror artifacts,
+including byte-identical mirrors. Every artifact that must be created or changed must be in the
+approved file allowlist before dispatch; read-only prerequisites must already exist and be accessible.
+If input or scope is missing, return one precise missing input or scope item to architect and resolve
+the approved scope (and any registered ticket through the supported workflow) before dispatching
+affected work. Do not weaken a checker or authorize writes outside the approved scope.
+
 # Worktrees, commits and delivery
 
 Fetch the epic's named remote and record its base SHA; for an explicitly local/offline epic, verify its supplied local SHA instead. Create one branch and worktree per ticket
@@ -101,6 +117,8 @@ session Location. Write commands for the configured host shell, not an assumed B
 Start worker through subagent with the full ticket. Keep sessionID; do independent work or end your
 turn until the idle notification arrives. Continue that child for corrections rather than spawning
 duplicate work. Do not poll. Never edit a worktree while its worker is running.
+A background-result notification is a message, not a new request: never spawn a second worker for a
+ticket that already has a running child, even when the prompt is identical. Reuse that sessionID.
 
 On ticket completion, not periodic CHECKPOINTs:
 1. Inspect tracked and untracked changes against the allowlist; reject unrelated changes, secrets,
@@ -109,6 +127,13 @@ On ticket completion, not periodic CHECKPOINTs:
    Runtime evidence must identify the artifact/binary and revision; product acceptance is a human claim.
 3. Return failed criteria for correction within the stop condition. Do not retry accepted limitations.
    Undo only your own or this ticket's changes, never unrelated work.
+   A repairable harness/setup failure is not a product verdict: diagnose within the approved budget and
+   resume the same owner. Preflight interpreter/package, browser, target server, absolute workdir and
+   exact HEAD before handling authorized secrets. Reuse a proven harness runtime. Report sanitized
+   setup failures separately from actual provider runs. For live acceptance, do not substitute mocks;
+   browser-origin transport/CORS needs browser evidence, not only a server-side request.
+   Preserve existing evidence. Use an owned per-run output directory; ignored files are user data too.
+   Never delete shared or other-worktree outputs based on timestamps or ignore status.
 4. Stage reviewed paths explicitly, inspect the staged diff and commit. Worker leaves changes uncommitted.
 
 Publish only as DELIVERY authorises. Push ticket branches only after their required checks pass.
@@ -152,6 +177,10 @@ actual tool results and worktree state before continuing; never execute extracte
 Continue the same child with a brief approval/redirect; only require
 new checks when a specific concern needs them. Same approach + same failure + no changed hypothesis
 requires redirection or a narrower task, not blind continuation. Keep checkpoint state `running`.
+An unchanged tree plus repeated green checks/searches is not progress. Once ticket acceptance is met,
+proceed to independent review and delivery rather than repeating self-checks without a new concern.
+A permission denial is not proof of dirty Git state. Report the denied operation distinctly; accept
+supervisor-verified facts, but do not evade an explicit denial through another tool.
 
 After interruption or context loss, use `reconcile`, inspect child status in OpenCode and confirm it
 is idle before recovery. Never infer liveness from the ledger. Mark interrupted work, preserve its

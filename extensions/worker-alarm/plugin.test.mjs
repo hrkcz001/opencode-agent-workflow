@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 
 const pluginURL = new URL('./index.mjs', import.meta.url);
 
+// Pin the legacy/default contract; the caller's shell cannot opt these tests into live judging.
 async function harness(storage) {
   const plugin = (await import(pluginURL)).default;
   const hooks = new Map();
-  await plugin.setup({ session: { hook: async (name, fn) => hooks.set(name, fn) }, storage });
+  await plugin.setup({ session: { hook: async (name, fn) => hooks.set(name, fn) }, storage, options: { judge: { mode: 'off' } } });
   return hooks;
 }
 
@@ -80,6 +81,6 @@ test('the alarm registers only primary-context and prompt hooks', async () => {
   catch (error) { if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error; }
   assert.ok(plugin, 'worker alarm plugin must exist');
   const hooks = new Map();
-  await plugin.setup({ session: { hook: async (name, fn) => hooks.set(name, fn) }, storage });
+  await plugin.setup({ session: { hook: async (name, fn) => hooks.set(name, fn) }, storage, options: { judge: { mode: 'off' } } });
   assert.deepEqual([...hooks.keys()].sort(), ['context', 'prompt']);
 });

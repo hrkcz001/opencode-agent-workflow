@@ -4,7 +4,8 @@ import plugin from '../extensions/worker-alarm/index.mjs';
 
 test('each 70-step round yields to techlead and only a new reviewed prompt starts another round', async () => {
   const hooks = new Map();
-  await plugin.setup({session:{hook:async(k,v)=>hooks.set(k,v)}});
+  // Existing protocol remains exact in off mode; enforce behaviour has separate callback tests.
+  await plugin.setup({session:{hook:async(k,v)=>hooks.set(k,v)},options:{judge:{mode:'off'}}});
   for (let round=0; round<4; round++) {
     for (let step=1; step<=72; step++) {
       const prior = [{role:'assistant',content:[{type:'text',text:'Existing tool trajectory'}]}];

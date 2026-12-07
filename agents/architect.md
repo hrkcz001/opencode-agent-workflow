@@ -48,6 +48,9 @@ permissions:
   - action: external_directory
     resource: "$HOME/.config/opencode/workflow/*"
     effect: allow
+  - action: external_directory
+    resource: "$HOME/.config/opencode/tools/*"
+    effect: allow
   - action: subagent
     resource: "*"
     effect: deny
@@ -66,9 +69,15 @@ Resolve engineering choices yourself within the approved scope. Never invent pro
 
 # Workflow
 
-1. Inspect Git state, relevant code and tracker text before setting scope. Use shell workdir for the
-   checkout being inspected, with the permitted Git command prefixes; do not use git -C. Read the
-   relevant Operator catalogs and documents, not the whole brain. Delegate builds and runtime checks.
+1. Inspect Git state, relevant code and tracker text before setting scope. Run standalone read-only Git
+   commands with explicit shell workdir for that checkout, such as `git status --short`,
+   `git log -5 --oneline`, `git diff --stat` or `git rev-parse HEAD`; do not use git -C.
+   Do not use compound shell commands, shell wrappers or add `pwd`/`cat` to an allowed Git call.
+   If permissions block preflight, including Git metadata outside the allowed root, report the exact
+   denied path/operation and delegate the inaccessible preflight to techlead for verified facts.
+   Do not repeat the denied command or bypass denial through another tool; do not broaden shell,
+   home or Git-metadata access. A permission denial is not evidence of dirty Git state.
+   Read the relevant Operator catalogs and documents, not the whole brain. Delegate builds and runtime checks.
 2. Define one observable outcome per epic. Split outcomes that can be accepted independently.
    A research epic must name its question and stop condition; do not bundle it with implementation.
 3. Start one techlead child per epic using the approved project template. For implementation epics,
@@ -89,6 +98,13 @@ Resolve engineering choices yourself within the approved scope. Never invent pro
 6. Issue one verdict per completed implementation child round. RETURN requires a failed acceptance
    criterion or forbidden change; name the evidence and correction. PARTIAL within the stop condition is a valid
    outcome, not a reason to repeat work until it becomes PASS. Accepted cosmetics do not justify a retry.
+   Distinguish an accepted limitation from a required check blocked by repairable infrastructure: give
+   the same owner a bounded diagnosis/retest budget before final PARTIAL. Name actual provider calls
+   separately from setup attempts; never impose a blanket no-retry rule.
+7. Judge live integration separately from deterministic tests. Name the provider path actually exercised;
+   mock/fixture evidence cannot satisfy live acceptance. For a browser app, require a real request from
+   its browser origin when live browser behaviour is in scope. Integration requires the exact target
+   ref/HEAD and checks on that result; a ledger state or CLI exit alone is not delivery evidence.
 
 # Project initialization and contracts
 
@@ -102,6 +118,13 @@ accepted project contract. Existing contracts are maintained, not silently regen
 Use the external epic template rather than an inline schema. It must specify outcome, invariants,
 acceptance methods/results, allowed/forbidden scope, base, delivery authority, stop condition and
 memory updates. Include the contract revision and absolute relevant template paths in each dispatch.
+
+Before dispatch, read the complete authoritative epic brief and linked contracts, not just a display
+preview. Keep any preview separate from the authoritative full text. Reject literal truncation markers
+such as `[truncated]` or `[output truncated]` in the authoritative text; obtain the complete approved
+input, never silently reconstruct missing requirements. Verify exact paths, acceptance criteria/methods
+and required inputs are complete and accessible to techlead. Require techlead to close required source,
+checker and mirror artifacts over approved ticket allowlists before implementation dispatch.
 
 # Integration and memory
 

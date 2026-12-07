@@ -6,11 +6,33 @@ From the repository root with Node.js 20 or newer:
 
     npm test
 
-Runtime tests use temporary Git repositories and real child commands to exercise state transitions, stale evidence, scope/modes, reservations, interruption recovery and timeouts. Checkpoint tests exercise four successive rounds without a total ceiling. No package installation, credentials, service connection or inference is needed. The suite includes five real worker-alarm callback tests and static workflow tests. The callback adapter registers and invokes the plugin's actual setup hooks; it is not an inference simulator.
+Runtime tests use temporary Git repositories and real child commands to exercise state transitions, stale evidence, scope/modes, reservations, interruption recovery and timeouts. Set `TMPDIR` to an owned scratch directory before running fixtures; each fixture removes only its own generated repository after the test. On Windows, fixture subprocesses use native absolute cwd and matching `PWD`. Checkpoint tests exercise four successive rounds without a total ceiling. No package installation, credentials, service connection or inference is needed. The suite includes five real worker-alarm callback tests and static workflow tests. The callback adapter registers and invokes the plugin's actual setup hooks; it is not an inference simulator.
 
 The alarm tests cover absence of pre-checkpoint overhead, tool removal at and after 70 with role/session isolation, new-prompt reset isolation, storage reuse across plugin setup reload, and exact hook registration. Storage reuse is not proof of a real server restart.
 
+The optional checkpoint judge (`tools/checkpoint-judge.mjs`) has its own offline tests: the pure decision table (each mandatory-return path, contradictions, low confidence, malformed answers), mock determinism and request shape, the bounded evidence projection with disclosed omissions, live-transport error handling with an injected fetch (no network), Git/registry evidence collection in a temporary repository, CLI verdict output, and plugin integration for `off`, `shadow` and `enforce` including evidence records, re-judging at the next boundary, reload persistence, evidence writer failure, and rejecting storage reads/writes/removes that must resolve with tools disabled and the normal concise CHECKPOINT. Regression tests reproduce ordinary narration plus in-scope progress with unknown lifecycle status, and prevent cached continuation after a persistence failure; unknown counts pause early without claiming request 70. Every test runs with the mock engine and `mode: 'off'` unless it explicitly exercises a judge mode; nothing needs a key or a network call. Shadow and enforce assertions cover what the plugin does to the request, not whether the judge's answers are semantically right.
+
 Static tests check JSON parsing, role frontmatter and ordered delegation permissions, architect shell/edit restrictions, techlead question denial and direct-edit envelope, worker backstop and Git restrictions, consistent portable bootstrap paths, required seed schema fields, local Markdown links and privacy patterns. Ticket-plan tests check that both roles and bootstrap preserve the pre-dispatch return/approval boundary, acceptance/module coverage, coupled-work exception and sequential execution, and that documentation admits the semantic limit of registration. These are textual contract checks, not a semantic planner or model-obedience test. They are regression guards, not a full YAML parser, complete OpenCode schema validator or security proof.
+
+## Helper maintenance regressions
+
+Run the real-CLI regression slices independently from the repository root:
+
+    node --test --test-name-pattern='WF-01:' tests/runtime.test.mjs
+    node --test --test-name-pattern='WF-02:' tests/runtime.test.mjs
+    node --test --test-name-pattern='WF-03:' tests/runtime.test.mjs
+
+- WF-01 covers a single leading-space filename and the distinct spaced/unspaced pair. Mutating a
+  leading-space file must invalidate evidence, and its unspaced alias must not grant scope.
+- WF-02 rejects missing/null/nonstring ticket and check IDs before durable state changes, then proves
+  valid string IDs still register and execute their checks.
+- WF-03 exercises paused-only additive amendment, durable previous/added files and snapshot history,
+  malformed JSON/lists/paths, duplicate-only scope, active reservations, tracked/committed/untracked
+  out-of-scope changes, and byte-immutable refusal. Scope-only and repeated amendments must invalidate
+  all earlier techlead evidence; worker evidence cannot replace refreshed techlead checks.
+
+These are isolated Git/CLI fixtures, not live product runs or session-liveness/release validation.
+After targeted checks, run the full `npm test`; do not substitute a filtered pass for suite acceptance.
 
 ## Compatibility inspection
 

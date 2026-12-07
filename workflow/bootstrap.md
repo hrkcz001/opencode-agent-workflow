@@ -55,11 +55,15 @@ Epic:
 - EPIC: id and title.
 - GOAL: observable outcome; independently acceptable outcomes are separate epics.
 - INVARIANTS: interfaces, units, authority and ordering.
-- ACCEPTANCE: each method/command/tool, expected result and evaluator.
+- ACCEPTANCE: each method/command/tool, expected result and evaluator. Distinguish mock/fixture, live API,
+  browser-origin, visual and integrated-target checks; record NOT RUN rather than substituting another
+  tier. Name the approved credential mechanism and safe evidence location for authorized live checks.
 - SCOPE ALLOWED and SCOPE FORBIDDEN: paths/modules and excluded adjacent work.
 - BASE: named remote ref, or explicit local SHA for an offline/local project.
 - DELIVERY: keep local, push named branch, or integrate and push named remote/target.
-- STOP CONDITION: when to report rather than continue, with retry policy if relevant.
+- STOP CONDITION: when to report rather than continue; bounded diagnosis/retest and provider-call budgets,
+  counting secret-free setup separately. Accepted limitations are not retries; repairable setup is not
+  automatically a final PARTIAL. Escalate exhausted budgets or missing authority, not routine harness choices.
 - PLAN REVIEW: implementation begins with a plan-only return; Architect must approve the ticket plan
   before worktrees, registration or implementation dispatch.
 - MEMORY: decisions/documents to update, or none.

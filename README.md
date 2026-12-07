@@ -12,7 +12,7 @@ Author: Hermes Agent by Nous Research. Copyright: Andrej Morozov. [MIT license](
 
 - [Role prompts](agents): architect owns scope and architecture, techlead owns execution and delivery, worker implements one ticket.
 - [Bootstrap seed](workflow/bootstrap.md): consent-first initialization of project-specific contracts and five external templates.
-- [Worker alarm](extensions/worker-alarm/README.md): dependency-free V2 plugin; lightweight progress review every 70 model steps, without a total task ceiling.
+- [Worker alarm](extensions/worker-alarm/README.md): dependency-free V2 plugin; lightweight progress review every 70 model steps, without a total task ceiling, plus an optional off/shadow/enforce checkpoint judge over observed evidence.
 - [Configuration example](opencode.example.json) and optional [CLI preferences](cli.example.json).
 - [Optional integration fragment](examples/integrations.example.json) for Operator Memory and Context7. No third-party implementation is vendored.
 - [Local runtime](workflow/runtime.md): durable ticket state, evidence runner and dependency/resource eligibility.
@@ -45,3 +45,11 @@ From the repository root with Node.js 20 or newer:
     npm test
 
 No npm install is required. The plugin uses Node's built-in test runner and no packages. Compatibility baseline: OpenCode v2.3.0. Tests exercise callbacks and static contracts, not real inference or human product acceptance.
+
+The checkpoint judge defaults to `off`. For a shadow-first trial, set `WORKER_JUDGE_MODE=shadow`
+for the server process; keep `WORKER_JUDGE_ENGINE=mock` for an offline dry run, or explicitly choose
+`live` with a runtime-only `TYPESAFE_API_KEY`. Review recommendations in the Git common directory's
+`workflow-runtime/checkpoints/` before opting into `enforce`. Thresholds are uncalibrated placeholders.
+At the quoted 42 USD/billion input tokens, 2,000-5,000 billed input tokens cost about
+0.000084-0.00021 USD per boundary; output is free. See the alarm README for evidence limits and
+transport configuration. Ticket-plan approval and all existing delivery gates remain unchanged.

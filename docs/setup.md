@@ -21,6 +21,7 @@ Copy this exact allowlist into that configuration root:
 - workflow/runtime.md
 - tools/workflow.mjs
 - tools/worktree.mjs
+- tools/checkpoint-judge.mjs
 - extensions/worker-alarm/package.json
 - extensions/worker-alarm/index.mjs
 
