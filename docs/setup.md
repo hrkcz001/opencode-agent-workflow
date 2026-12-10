@@ -21,9 +21,13 @@ Copy this exact allowlist into that configuration root:
 - workflow/runtime.md
 - tools/workflow.mjs
 - tools/worktree.mjs
-- tools/checkpoint-judge.mjs
 - extensions/worker-alarm/package.json
 - extensions/worker-alarm/index.mjs
+
+This is the complete core installation; JEV is not required. Leave WORKER_JUDGE_MODE unset or
+set it to off in the server environment. The plugin does not import the optional judge in off mode.
+Only when deliberately enabling shadow/enforce, additionally install tools/checkpoint-judge.mjs
+and follow extensions/worker-alarm/README.md. No JEV account, key or network request is needed for core.
 
 The alarm README and tests may also be copied for local reference. Merge opencode.example.json into opencode.json; for a new configuration, copy it under that name. Plugin paths are relative to the configuration source: ./extensions/worker-alarm must point to the package DIRECTORY with package.json exports, not index.mjs. Preserve unrelated configuration and existing credentials outside this export.
 
@@ -58,12 +62,16 @@ Operator Memory uses @aerovato/operator-opencode-v2. Follow its current installa
 After completing your local configuration edits:
 
     opencode --version
-    opencode reload
     opencode debug config
     opencode debug agents
     opencode plugin list
     opencode api GET /api/plugin
     opencode models
+
+Inspect the exact project using the installed location[directory] API query parameter, not only cwd.
+If a changed plugin is still cached, reload only at an authorised safe boundary: opencode reload
+rebuilds loaded locations and cancels pending permissions/forms. Preserve unrelated active sessions.
+After reload, wait for reconciliation and read agents/plugins again before interpreting an empty list.
 
 Do not share raw debug config output publicly without review. Confirm architect is default; only architect, tehnician and worker are custom workflow roles; architect can spawn only tehnician, tehnician only worker, worker none; worker has no native steps field, and the checkpoint plugin yields every 70 request preparations without a total ticket ceiling. Compare the loaded prompt bodies with the installed files. Verify local.worker-alarm is active via API. Plugin lists can briefly be empty during reconciliation after reload, so do not interpret a single immediate empty listing as failure.
 

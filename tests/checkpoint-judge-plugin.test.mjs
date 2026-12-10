@@ -20,6 +20,31 @@ async function harness(options, storage = new Map(), fail = {}) {
 }
 const event = (sessionID = 'worker-1') => ({ sessionID, agent: 'worker', system: [], messages: [], tools: { shell: {} }, options: {} });
 
+test('default off mode works with the plugin installed without the optional judge module', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'checkpoint-only-'));
+  try {
+    const { mkdir, copyFile } = await import('node:fs/promises');
+    const { pathToFileURL } = await import('node:url');
+    const directory = join(root, 'extensions', 'worker-alarm');
+    await mkdir(directory, { recursive: true });
+    await copyFile(new URL('../extensions/worker-alarm/index.mjs', import.meta.url), join(directory, 'index.mjs'));
+    const isolated = (await import(pathToFileURL(join(directory, 'index.mjs')))).default;
+    const hooks = new Map();
+    const storage = new Map();
+    await isolated.setup({ options: { judge: { mode: 'off' } },
+      session: { hook: async (name, fn) => hooks.set(name, fn) },
+      storage: { get: async k => storage.get(k), set: async (k, v) => storage.set(k, v), remove: async k => storage.delete(k) } });
+    for (let step = 1; step <= 70; step++) {
+      const request = event();
+      await hooks.get('context')(request);
+      assert.equal(Object.keys(request.tools).length, step < 70 ? 1 : 0);
+    }
+    await hooks.get('prompt')({ sessionID: 'worker-1' });
+    const reset = event(); await hooks.get('context')(reset);
+    assert.deepEqual(Object.keys(reset.tools), ['shell']);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test('disabled and shadow modes never change the request, shadow still records a recommendation', async () => {
   const root = await mkdtemp(join(tmpdir(), 'judge-'));
   try {

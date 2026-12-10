@@ -1,5 +1,3 @@
-import { judgeBoundary, registryRoot, writeEvidence, collectEvidence } from '../../tools/checkpoint-judge.mjs';
-
 export default {
   id: 'local.worker-alarm',
   async setup(ctx) {
@@ -58,6 +56,8 @@ export default {
         if (ctx.storage) await ctx.storage.set(key(event.sessionID), step);
         if (step < 70) return;
         if (mode !== 'off') {
+          // Checkpoint-only installs need no judge module, credentials or service.
+          const { judgeBoundary, registryRoot, writeEvidence, collectEvidence } = await import('../../tools/checkpoint-judge.mjs');
           let state = decisions.get(event.sessionID) ?? (ctx.storage ? await ctx.storage.get(decisionKey(event.sessionID)) : null);
           if (!state || (state.applied && step >= state.next)) {
             const summary = config.collect ? await config.collect(event, step) : collectEvidence({

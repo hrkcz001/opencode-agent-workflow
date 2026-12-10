@@ -35,6 +35,11 @@ is not an OS sandbox or a guarantee of model obedience. Architect/tehnician have
 
 ## Optional checkpoint judge
 
+The core checkpoint plugin works without this module installed. In default off mode it never
+imports tools/checkpoint-judge.mjs and needs no JEV service, account, credentials or network access.
+The optional module is loaded lazily only at a boundary in shadow/enforce mode. Installing the
+core plugin is not permission to enable either mode; leave WORKER_JUDGE_MODE unset or off.
+
 `tools/checkpoint-judge.mjs` can answer four typed yes/no questions about observed evidence and let
 the boundary choose continue or return. It never widens scope, commits, merges or accepts work; its
 output is routing advice plus a mandatory-return table in code.
