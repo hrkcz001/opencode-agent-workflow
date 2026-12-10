@@ -165,6 +165,30 @@ test('a rejected prompt reset fails closed instead of leaving a stale round or c
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
+test('a pre-boundary storage fault stays paused across plugin reload until prompt reset', async () => {
+  for (const mode of ['off', 'shadow', 'enforce']) {
+    const data = new Map([['round/worker-1', 3]]);
+    let { hooks } = await harness({ mode }, data, { set: k => k.startsWith('round/') });
+    const failed = event(); await hooks.get('context')(failed);
+    assert.deepEqual(failed.tools, {}, mode);
+    ({ hooks } = await harness({ mode }, data));
+    const reloaded = event(); await hooks.get('context')(reloaded);
+    assert.deepEqual(reloaded.tools, {}, `${mode}: reload cannot clear a persisted fault`);
+    await hooks.get('prompt')({ sessionID: 'worker-1' });
+    const reset = event(); await hooks.get('context')(reset);
+    assert.deepEqual(Object.keys(reset.tools), ['shell'], mode);
+  }
+});
+
+test('a failed prompt reset stays paused across plugin reload', async () => {
+  const data = new Map([['round/worker-1', 3]]);
+  let { hooks } = await harness({ mode: 'off' }, data, { remove: () => true });
+  await hooks.get('prompt')({ sessionID: 'worker-1' });
+  ({ hooks } = await harness({ mode: 'off' }, data));
+  const request = event(); await hooks.get('context')(request);
+  assert.deepEqual(request.tools, {});
+});
+
 test('enforce continues only on a confident verdict and always fails closed otherwise', async () => {
   const root = await mkdtemp(join(tmpdir(), 'judge-'));
   try {

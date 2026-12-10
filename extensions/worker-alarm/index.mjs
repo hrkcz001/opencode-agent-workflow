@@ -10,6 +10,13 @@ export default {
     const mode = config.mode ?? process.env.WORKER_JUDGE_MODE ?? 'off';
     const decisionKey = id => `judge/${id}`;
     const key = sessionID => `round/${sessionID}`;
+    const pause = async sessionID => {
+      uncertain.add(sessionID);
+      const stopped = { verdict: 'return', applied: false, uncertain: true };
+      decisions.set(sessionID, stopped);
+      // Best effort: a total storage outage cannot guarantee restart durability.
+      try { if (ctx.storage) await ctx.storage.set(decisionKey(sessionID), stopped); } catch {}
+    };
     // Fail-closed policy: any error while reading, writing, judging or collecting
     // evidence leaves the round position unproven, so the request is paused now via
     // the normal CHECKPOINT. A failed prompt reset is retried on the next prompt;
@@ -33,7 +40,7 @@ export default {
           await ctx.storage.remove(decisionKey(event.sessionID));
         }
         uncertain.delete(event.sessionID);
-      } catch {}
+      } catch { await pause(event.sessionID); }
     });
     await ctx.session.hook('context', async (event) => {
       if (event.agent !== 'worker') return;
@@ -44,6 +51,8 @@ export default {
           ? counts.get(event.sessionID)
           : ctx.storage ? await ctx.storage.get(key(event.sessionID)) : 0;
         if (stored != null && (!Number.isSafeInteger(stored) || stored < 0)) throw Error('invalid_count');
+        const durable = decisions.get(event.sessionID) ?? (ctx.storage ? await ctx.storage.get(decisionKey(event.sessionID)) : null);
+        if (durable?.uncertain) throw Error('uncertain_round');
         step = (stored ?? 0) + 1;
         counts.set(event.sessionID, step);
         if (ctx.storage) await ctx.storage.set(key(event.sessionID), step);
@@ -70,11 +79,7 @@ export default {
           if (mode === 'enforce' && state.applied && state.verdict === 'continue') return;
         }
       } catch {
-        uncertain.add(event.sessionID);
-        const stopped = { verdict: 'return', applied: false };
-        decisions.set(event.sessionID, stopped);
-        // Best effort only: unavailable storage cannot guarantee durable invalidation.
-        try { if (ctx.storage) await ctx.storage.set(decisionKey(event.sessionID), stopped); } catch {}
+        await pause(event.sessionID);
       }
       checkpoint(event, step);
     });
