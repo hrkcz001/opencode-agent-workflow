@@ -53,7 +53,7 @@ test('all package/config examples parse and preserve the workflow configuration'
 });
 
 test('delegation permissions are deny-all followed by the sole allowed child', async () => {
-  for (const [name, mode, child] of [['architect', 'primary', 'techlead'], ['techlead', 'subagent', 'worker'], ['worker', 'subagent', null]]) {
+  for (const [name, mode, child] of [['architect', 'primary', 'tehnician'], ['tehnician', 'subagent', 'worker'], ['worker', 'subagent', null]]) {
     const a = await agent(name);
     assert.equal(a.fields.mode, mode);
     assert.match(a.fields.model, /^[^/]+\/.+/);
@@ -65,8 +65,8 @@ test('delegation permissions are deny-all followed by the sole allowed child', a
   }
 });
 
-test('architect restrictions, techlead repair envelope and worker backstop remain intact', async () => {
-  const a = await agent('architect'); const t = await agent('techlead'); const w = await agent('worker');
+test('architect restrictions, tehnician repair envelope and worker backstop remain intact', async () => {
+  const a = await agent('architect'); const t = await agent('tehnician'); const w = await agent('worker');
   assert.ok(rule(a, 'edit', '*', 'deny'));
   assert.ok(rule(a, 'shell', '*', 'deny'));
   for (const p of a.permissions.filter(p => p.action === 'shell' && p.effect === 'allow'))
@@ -80,28 +80,28 @@ test('architect restrictions, techlead repair envelope and worker backstop remai
 });
 
 test('portable bootstrap references and worktree paths agree across both parent roles', async () => {
-  for (const name of ['architect', 'techlead']) {
+  for (const name of ['architect', 'tehnician']) {
     const a = await agent(name);
     assert.ok(a.body.includes('$HOME/.config/opencode/workflow/bootstrap.md'));
     assert.ok(rule(a, 'external_directory', '$HOME/.config/opencode/workflow/*', 'allow'));
     assert.ok(rule(a, 'external_directory', '$HOME/wt/*', 'allow'));
   }
-  assert.ok(rule(await agent('techlead'), 'edit', '$HOME/.config/opencode/workflow/*', 'deny'));
+  assert.ok(rule(await agent('tehnician'), 'edit', '$HOME/.config/opencode/workflow/*', 'deny'));
   assert.ok((await read('workflow/bootstrap.md')).startsWith('# Project workflow bootstrap'));
 });
 
 test('bootstrap seed retains consent, all five schemas and core evidence fields', async () => {
   const seed = await read('workflow/bootstrap.md');
   assert.match(seed, /waits for the human's\nagreement/);
-  for (const name of ['epic', 'ticket', 'worker-report', 'techlead-report', 'verdict'])
+  for (const name of ['epic', 'ticket', 'worker-report', 'tehnician-report', 'verdict'])
     assert.ok(seed.includes(`templates/${name}.md`));
   for (const field of ['project.md', 'schema revision', 'STOP CONDITION', 'DELIVERY', 'SIGNATURES', 'CONTRACT', 'DIRECT EDITS', 'UNRUN CHECKS', 'ACCEPTANCE'])
     assert.ok(seed.includes(field), field);
   assert.match(seed, /not blindly resend the same request to reset its counter/);
 });
 
-test('techlead plans independently verifiable tickets before dispatching implementation', async () => {
-  const t = await agent('techlead');
+test('tehnician plans independently verifiable tickets before dispatching implementation', async () => {
+  const t = await agent('tehnician');
   const plan = t.body.indexOf('# Ticket plan');
   const dispatch = t.body.indexOf('Start worker through subagent');
   assert.ok(plan > 0, 'missing compact ticket-plan boundary');
@@ -115,7 +115,7 @@ test('techlead plans independently verifiable tickets before dispatching impleme
   assert.match(section, /sequentially/i);
   assert.match(section, /no separate plan file|short table or list/);
   assert.match(section, /routine checkpoints need no new plan artifact/);
-  assert.doesNotMatch(t.body, /one techlead (?:child )?per (?:module|ticket)/i);
+  assert.doesNotMatch(t.body, /one tehnician (?:child )?per (?:module|ticket)/i);
   assert.doesNotMatch(t.body, /at least \w+ tickets/i);
 });
 
@@ -141,7 +141,7 @@ test('bootstrap seed makes the ticket plan an explicit gate before implementatio
   assert.match(lifecycle, /plan/i);
   assert.ok(lifecycle.indexOf('plan') < lifecycle.indexOf('worktree'), 'plan precedes worktree creation');
   assert.match(lifecycle, /approval[\s\S]*registers tickets[\s\S]*worker implementation/);
-  const report = seed.slice(seed.indexOf('Techlead report:'), seed.indexOf('Verdict:'));
+  const report = seed.slice(seed.indexOf('Tehnician report:'), seed.indexOf('Verdict:'));
   assert.match(report, /PLAN/);
 });
 

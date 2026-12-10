@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 
 const pluginURL = new URL('./index.mjs', import.meta.url);
 
+// Pin the legacy/default contract; the caller's shell cannot opt these tests into live judging.
 async function harness(storage) {
   const plugin = (await import(pluginURL)).default;
   const hooks = new Map();
-  await plugin.setup({ session: { hook: async (name, fn) => hooks.set(name, fn) }, storage });
+  await plugin.setup({ session: { hook: async (name, fn) => hooks.set(name, fn) }, storage, options: { judge: { mode: 'off' } } });
   return hooks;
 }
 
@@ -35,7 +36,7 @@ test('request 70 and later expose no tools, while other roles and sessions remai
       assert.match(request.system.at(-1).text, /CHECKPOINT/);
     }
   }
-  for (const request of [event('architect-1', 'architect'), event('techlead-1', 'techlead'), event('worker-2')]) {
+  for (const request of [event('architect-1', 'architect'), event('tehnician-1', 'tehnician'), event('worker-2')]) {
     await hooks.get('context')(request);
     assert.equal(request.system.length, 0);
     assert.equal(Object.keys(request.tools).length, 2);
@@ -80,6 +81,6 @@ test('the alarm registers only primary-context and prompt hooks', async () => {
   catch (error) { if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error; }
   assert.ok(plugin, 'worker alarm plugin must exist');
   const hooks = new Map();
-  await plugin.setup({ session: { hook: async (name, fn) => hooks.set(name, fn) }, storage });
+  await plugin.setup({ session: { hook: async (name, fn) => hooks.set(name, fn) }, storage, options: { judge: { mode: 'off' } } });
   assert.deepEqual([...hooks.keys()].sort(), ['context', 'prompt']);
 });

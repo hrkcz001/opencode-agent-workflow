@@ -10,17 +10,18 @@ Authenticate providers using OpenCode's own supported flow. Never put API keys, 
 
 Back up only the existing files you will change to a private location. Merge deliberately; do not copy this repository over an entire live configuration directory.
 
-The prompt defaults assume the global configuration root is $HOME/.config/opencode. If your root differs, replace every occurrence of $HOME/.config/opencode/workflow and $HOME/.config/opencode/tools in architect.md and techlead.md with your real absolute forward-slash path, including both body references and permission resources. $HOME in prompt prose is a convention to resolve before using a file tool, not a claim that every tool expands variables. Verify that loaded permission paths resolve correctly. Do not put machine-specific edits back into a public commit.
+The prompt defaults assume the global configuration root is $HOME/.config/opencode. If your root differs, replace every occurrence of $HOME/.config/opencode/workflow and $HOME/.config/opencode/tools in architect.md and tehnician.md with your real absolute forward-slash path, including both body references and permission resources. $HOME in prompt prose is a convention to resolve before using a file tool, not a claim that every tool expands variables. Verify that loaded permission paths resolve correctly. Do not put machine-specific edits back into a public commit.
 
 Copy this exact allowlist into that configuration root:
 
 - agents/architect.md
-- agents/techlead.md
+- agents/tehnician.md
 - agents/worker.md
 - workflow/bootstrap.md
 - workflow/runtime.md
 - tools/workflow.mjs
 - tools/worktree.mjs
+- tools/checkpoint-judge.mjs
 - extensions/worker-alarm/package.json
 - extensions/worker-alarm/index.mjs
 
@@ -64,6 +65,31 @@ After completing your local configuration edits:
     opencode api GET /api/plugin
     opencode models
 
-Do not share raw debug config output publicly without review. Confirm architect is default; only architect, techlead and worker are custom workflow roles; architect can spawn only techlead, techlead only worker, worker none; worker has no native steps field, and the checkpoint plugin yields every 70 request preparations without a total ticket ceiling. Compare the loaded prompt bodies with the installed files. Verify local.worker-alarm is active via API. Plugin lists can briefly be empty during reconciliation after reload, so do not interpret a single immediate empty listing as failure.
+Do not share raw debug config output publicly without review. Confirm architect is default; only architect, tehnician and worker are custom workflow roles; architect can spawn only tehnician, tehnician only worker, worker none; worker has no native steps field, and the checkpoint plugin yields every 70 request preparations without a total ticket ceiling. Compare the loaded prompt bodies with the installed files. Verify local.worker-alarm is active via API. Plugin lists can briefly be empty during reconciliation after reload, so do not interpret a single immediate empty listing as failure.
 
 Then enter a fresh project session and request a concrete outcome. Architect must ask before bootstrap. See the [pipeline](pipeline.md) for the consent and acceptance lifecycle. Configuration inspection does not demonstrate an end-to-end model run.
+
+## Breaking role contract
+
+The installed custom role set is exactly `architect`, `tehnician` and `worker`, with no aliases.
+This is a breaking change: role dispatch uses `tehnician`, and the runtime runner accepts only
+`--by worker|tehnician`. Only fresh independent `tehnician` evidence can satisfy verification.
+Existing evidence under any other execution identity remains provenance, not trusted verification.
+
+The project-owned lead report is `.opencode/workflow/templates/tehnician-report.md` only; there is
+no alternate report lookup and no automatic schema or template regeneration. If an existing project
+contract names a different report or role, stop affected dispatch, have architect approve a targeted
+contract/template revision, and verify its links and PLAN fields before continuing. Preserve the
+approved schema's other fields rather than replacing it from the bootstrap seed.
+
+Apply a cutover only at an independently verified safe boundary. Inspect the installed roles and
+remove superseded role definitions from the active configuration without deleting history or backups.
+Preserve session IDs, transcripts, runtime ledgers, reservations and evidence; do not rewrite them
+to make the new contract pass. Refresh every required independent check under `tehnician`, after
+the latest scope amendment, before verification. A blocked older run may need a separately approved
+continuation plan; this package does not migrate or resume sessions. Models, ordered permissions,
+architect PLAN approval, 70-step review rounds and the absence of a total step ceiling are unchanged.
+
+Source validation is not installation or live acceptance. Do not copy experimental plugin features
+into an installed checkpoint-only plugin as part of an identity cutover; review that deployment
+separately and preserve unrelated configuration.

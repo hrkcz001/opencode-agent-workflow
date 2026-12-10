@@ -6,6 +6,10 @@ Create ticket worktrees through the installed path-checking helper before regist
 
 On Windows it converts MSYS drive paths to native paths and verifies the actual Git root and common
 directory. Existing paths are refused; verification failures preserve the created tree for inspection.
+For launching OpenCode itself from Windows Bash, use a native drive-rooted PWD as well as cwd.
+A native cwd alone can still inherit `/c/...` through PWD and fail before creating a session.
+Launch via a subprocess with an explicit native cwd and env PWD set to that same forward-slash path;
+verify the command exit code directly rather than the last command in a logging pipeline.
 
 The registry helper below requires Node 20+ with no dependencies. It has no daemon, model calls,
 package install, automatic dispatch or Git mutation; the separate worktree helper above creates branches/worktrees. All commands return JSON. Use an absolute script path and explicit repository:
@@ -18,7 +22,7 @@ pending. Logs may contain application secrets: they are private, not automatical
 
 ## Ticket specification
 
-After Architect approves the compact ticket plan, techlead creates the assigned worktree and writes
+After Architect approves the compact ticket plan, tehnician creates the assigned worktree and writes
 an approved JSON spec outside the product worktree, then calls `add SPEC.json`. Registration validates
 execution metadata, not semantic decomposition or plan approval. Required fields:
 
@@ -32,6 +36,8 @@ execution metadata, not semantic decomposition or plan approval. Required fields
       "checks": [{"id": "test", "command": ["node", "--test"], "timeoutMs": 600000}]
     }
 
+Ticket and check IDs must be explicit JSON strings matching the helper's ID syntax; missing, null,
+numeric, array and object IDs are refused before registration changes durable state.
 Paths and SHA above are explanatory placeholders, not runnable facts. Register prerequisites first;
 this prevents cycles. Verified prerequisites are frozen while dependents run; do not reopen or edit
 them under an active dependent. The helper checks recorded states, not semantic dependency freshness. Exact relative files only; no globs. Dependencies must be verified/integrated
@@ -52,7 +58,7 @@ Use project-approved prepare-worktree/smoke scripts where needed, not arbitrary 
   this repository's tickets; resources are explicit project-wide exclusive names.
 - `claim ID --session CHILD`: reserve worktree/files/resources before dispatch.
 - `review ID`: completed worker round enters final review, not automatic success.
-- `run ID CHECK --by techlead`: independently execute an approved check and retain stdout/stderr,
+- `run ID CHECK --by tehnician`: independently execute an approved check and retain stdout/stderr,
   exit, argv, cwd and before/after fingerprints. `--by worker` is available but cannot satisfy review.
   Failed checks preserve evidence and return a nonzero exit. Check output is streamed to disk.
 - `verify ID`: reject scope violations and missing/failed/stale evidence, then mark verified.
@@ -63,19 +69,36 @@ Use project-approved prepare-worktree/smoke scripts where needed, not arbitrary 
 - `reconcile`: inspect current worktrees, dirty state and verification freshness. Read-only report;
   does not query OpenCode, claim session death, release reservations or launch anything.
 - `interrupt ID --reason TEXT` / `block ID --reason TEXT`: retain work and reservations.
+- `amend ID --files-from JSON_ARRAY_FILE --reason TEXT`: add exact relative paths to a blocked or
+  interrupted ticket's allowlist. Existing paths are retained and duplicates deduplicated; at least
+  one new path is required. Refuse malformed lists, unsafe paths, reservation conflicts and current
+  changes outside the proposed allowlist without rewriting durable state. Record previous/added
+  files, reason and current snapshot in history. Keep the ticket paused and its owner unchanged.
 - `resume ID --session CHILD --reason TEXT`: after inspecting child liveness/diff, continue the same
   task with a recorded reason. Dirty partial work is preserved. Evidence is revalidated at review.
 
-Every 70 worker model steps, pause for a lightweight techlead review. Keep the ticket running; this
+For an approved scope extension, pause the existing owner, write the additional paths as a JSON array
+outside the product worktree, then call `amend`. Inspect the result, resume the same owner, enter review
+and rerun every registered check as tehnician before verification. Amendment clears stale verification;
+old evidence is retained for diagnosis but cannot satisfy the amended scope, even when no bytes or
+HEAD changed. Amendments do not remove paths, release reservations or change pause/resume transitions.
+
+Every 70 worker model steps, pause for a lightweight tehnician review. Keep the ticket running; this
 is not a lifecycle transition and needs no ledger entry, new document, commit, full report or extra
-acceptance run. Worker gives at most three bullets, techlead inspects incremental progress and sends
+acceptance run. Worker gives at most three bullets, tehnician inspects incremental progress and sends
 one short continue/redirect message to the same child. Repeat as needed without a total step ceiling.
 The checkpoint plugin is the sole round boundary. Leave native worker `steps` unset: its mandatory
-full-summary instruction conflicts with the lightweight checkpoint protocol.
+full-summary instruction conflicts with the lightweight checkpoint protocol. The optional checkpoint
+judge in `tools/checkpoint-judge.mjs` defaults to `off`; in `shadow` it records a recommendation under
+`workflow-runtime/checkpoints/` without changing the request, and only `enforce` may continue without a
+review, and then only on a confident verdict backed by observed files and check exits. Every error,
+contradiction, low-confidence answer or missing evidence still returns to tehnician.
 
 ## Evidence validity and recovery
 
-Fingerprint covers tracked and nonignored untracked file bytes, paths and modes, plus HEAD. Ignored
+Fingerprint covers tracked and nonignored untracked file bytes, paths and modes, plus HEAD. NUL-delimited
+Git filename records preserve whitespace exactly: ` source.txt` and `source.txt` are distinct for both
+fingerprints and scope checks. Scalar Git output still receives normal whitespace normalization. Ignored
 build outputs/environment are not fingerprinted: evidence does not prove reproducibility against a
 changed SDK, external database or service. Record those separately in project acceptance. Symlinks,
 submodules and an unmerged index fail closed in this first version. Checks modifying source cannot
@@ -87,6 +110,12 @@ runner is killed, inspect `lock/owner.json` and confirm the process/children sto
 ONLY that lock directory. Stale locks are never auto-broken. State writes use atomic rename, not a
 transaction with Git. Malformed state errors rather than resetting. Inspect retained evidence after
 an interrupted check; never infer success from a missing result.
+
+No `release` command is supported. Blocked, interrupted and verified tickets retain reservations;
+never record a fake integration merely to unlock files or hand-edit the ledger. An empty
+`/api/session/active` map describes only the queried server process, not all possible owners, and is
+not sufficient proof that a recorded owner has stopped. Safe release needs a separate owner/process
+and fail-closed liveness design; until then, retain the reservations and report the blocker.
 
 No automatic deletion, reset, force removal, push or restart. A dirty interrupted tree is retained
 in place. Resume after review or leave blocked with path/reason; cleanup follows the existing clean,
@@ -100,3 +129,16 @@ The implementation is original; these designs informed the small subset selected
 - Explicit claims/resources and reconciliation: https://github.com/openai/symphony/blob/main/SPEC.md
 - Evidence before task closure: https://github.com/code-yeongyu/oh-my-opencode/blob/dev/docs/guide/orchestration.md
 - Project startup scripts and progress recovery: https://www.anthropic.com/research/effective-harnesses-for-long-running-agents
+
+## Current actor and evidence contract
+
+`run ID CHECK --by worker|tehnician` accepts exactly those case-sensitive actor values and stores
+the supplied value unchanged. There are no actor aliases. Worker checks are useful evidence but
+cannot satisfy independent verification. Existing records under other identities are retained,
+not relabelled or trusted. Status and failed verification do not rewrite stored evidence.
+
+For each registered check, verification uses the latest `tehnician` entry at or after `evidenceStart`
+(default zero). A later failed, tree-mutating or stale entry cannot borrow an earlier passing entry.
+Every additive amendment moves `evidenceStart` to the current evidence length, even when the tree
+is unchanged; rerun every check after every amendment. Scope, base ancestry, review state and exact
+snapshot checks still apply. No ledger/session migration or reservation recovery is provided.
